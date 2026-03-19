@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Tipos de Processos, Códigos e TPPs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #1e293b; /* slate-800 */
+        }
+        .card {
+            background-color: #fdfdfd;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+        /* Garantindo ausência de branco nos textos em elementos gráficos e botões */
+        .no-white-text {
+            color: #312e81 !important; /* indigo-900 */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- CABEÇALHO -->
+    <header class="mb-8 border-b-2 border-violet-200 pb-6">
+        <h1 class="text-3xl md:text-4xl font-bold text-violet-800 mb-2">Painel Tipos de Processos, Códigos e TPPs</h1>
+        <p class="text-lg text-slate-700 font-medium">Análise de arrecadação, pendências e isenções no Sistema Integrado SEDUR.</p>
+        <div class="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-purple-900 bg-purple-100 p-3 rounded-lg border border-purple-300 inline-block">
+            <span>📅 Período Base: 01/01/2025 a 18/03/2026</span>
+            <span>|</span>
+            <span>📊 Extração de Dados: 18 de Março de 2026</span>
+        </div>
+    </header>
+
+    <!-- CARDS DE INDICADORES GERAIS -->
+    <section class="mb-10">
+        <h2 class="text-2xl font-bold text-violet-700 mb-4">Visão Macro (Funil Financeiro)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="card border-l-4 border-l-blue-500 bg-blue-50">
+                <h3 class="text-sm font-bold text-blue-900 uppercase tracking-wider mb-1">Total Geral (Gerado)</h3>
+                <p class="text-2xl font-bold text-blue-800">R$ 8.456.081,83</p>
+                <p class="text-sm font-semibold text-blue-700 mt-2">100% dos Processos</p>
+            </div>
+            <div class="card border-l-4 border-l-green-500 bg-green-50">
+                <h3 class="text-sm font-bold text-green-900 uppercase tracking-wider mb-1">Quitadas (Arrecadado)</h3>
+                <p class="text-2xl font-bold text-green-800">R$ 6.295.331,08</p>
+                <p class="text-sm font-semibold text-green-700 mt-2">74,45% do Total Gerado</p>
+            </div>
+            <div class="card border-l-4 border-l-red-500 bg-red-50">
+                <h3 class="text-sm font-bold text-red-900 uppercase tracking-wider mb-1">Canceladas (Evasão)</h3>
+                <p class="text-2xl font-bold text-red-800">R$ 1.738.097,15</p>
+                <p class="text-sm font-semibold text-red-700 mt-2">20,55% do Total Gerado</p>
+            </div>
+            <div class="card border-l-4 border-l-orange-500 bg-orange-50">
+                <h3 class="text-sm font-bold text-orange-900 uppercase tracking-wider mb-1">Não Quitadas (Pendentes)</h3>
+                <p class="text-2xl font-bold text-orange-800">R$ 619.305,51</p>
+                <p class="text-sm font-semibold text-orange-700 mt-2">7,32% do Total Gerado</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO INTERATIVA: TOP 10 -->
+    <section class="mb-12 card bg-indigo-50 border-indigo-200">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-violet-800">Top 10 Processos Mais Impactantes</h2>
+            <div class="mt-4 md:mt-0 flex items-center">
+                <label for="statusSelector" class="font-bold text-indigo-900 mr-3">Filtrar por Situação:</label>
+                <select id="statusSelector" class="bg-indigo-200 text-indigo-900 font-bold p-2 rounded border border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                    <option value="geral">Total Geral</option>
+                    <option value="quitados" selected>Quitados</option>
+                    <option value="nao_quitados">Não Quitados (Pendentes)</option>
+                    <option value="cancelados">Cancelados (Evasão)</option>
+                    <option value="isentos">Isentos</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Gráfico Interativo -->
+            <div class="bg-gray-100 p-4 rounded-lg border border-gray-300">
+                <canvas id="interactiveChart"></canvas>
+            </div>
+            <!-- Tabela Interativa -->
+            <div class="overflow-x-auto bg-gray-100 p-4 rounded-lg border border-gray-300">
+                <table class="min-w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-indigo-200 border-b border-indigo-300">
+                            <th class="p-2 text-indigo-900 font-bold">Cód.</th>
+                            <th class="p-2 text-indigo-900 font-bold">Tipo de Processo</th>
+                            <th class="p-2 text-indigo-900 font-bold text-right">Valor (R$)</th>
+                            <th class="p-2 text-indigo-900 font-bold text-right">% Relativa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="interactiveTableBody" class="text-sm text-gray-800">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÕES ESPECÍFICAS DE ANÁLISE -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-12">
+        
+        <!-- DETALHAMENTO: QUITADOS -->
+        <section class="card bg-green-50 border-green-200">
+            <h2 class="text-xl font-bold text-violet-700 mb-3 border-b border-green-300 pb-2">Foco: Receita Realizada (Quitados)</h2>
+            <p class="text-green-900 text-sm mb-4 font-medium">Análise de conversão dos 5 principais serviços responsáveis por R$ 3,18 milhões arrecadados.</p>
+            <div class="mb-4 bg-gray-100 p-2 rounded">
+                <canvas id="chartQuitados"></canvas>
+            </div>
+            <div class="bg-green-100 p-3 rounded-lg border border-green-300">
+                <h4 class="font-bold text-green-900 mb-1">💡 Insight Analítico</h4>
+                <p class="text-sm text-green-800">Apenas os 5 maiores serviços representam mais de <strong>50%</strong> de toda a arrecadação quitada do período. Obras de Terraplanagem e Implantação de padrões Bom e Luxo são o motor financeiro da SEDUR.</p>
+            </div>
+        </section>
+
+        <!-- DETALHAMENTO: NÃO QUITADOS -->
+        <section class="card bg-orange-50 border-orange-200">
+            <h2 class="text-xl font-bold text-violet-700 mb-3 border-b border-orange-300 pb-2">Foco: Inadimplência (Pendentes)</h2>
+            <p class="text-orange-900 text-sm mb-4 font-medium">Comparativo dos maiores ofensores entre os R$ 619 mil aguardando pagamento.</p>
+            <div class="mb-4 bg-gray-100 p-2 rounded">
+                <canvas id="chartNaoQuitados"></canvas>
+            </div>
+            <div class="bg-orange-100 p-3 rounded-lg border border-orange-300">
+                <h4 class="font-bold text-orange-900 mb-1">⚠️ Ponto de Atenção</h4>
+                <p class="text-sm text-orange-800">Infrações por <strong>início de obra sem licença</strong> (padrões Bom e Luxo) somam R$ 184 mil pendentes. Sugere-se integração com a Fiscalização para cobrança ativa.</p>
+            </div>
+        </section>
+
+        <!-- DETALHAMENTO: CANCELADOS -->
+        <section class="card bg-red-50 border-red-200">
+            <h2 class="text-xl font-bold text-violet-700 mb-3 border-b border-red-300 pb-2">Foco: Evasão (Cancelados)</h2>
+            <p class="text-red-900 text-sm mb-4 font-medium">Análise de evasão por perda de prazo ou arquivamento.</p>
+            <div class="mb-4 bg-gray-100 p-2 rounded">
+                <canvas id="chartCancelados"></canvas>
+            </div>
+            <div class="bg-red-100 p-3 rounded-lg border border-red-300">
+                <h4 class="font-bold text-red-900 mb-1">📉 Diagnóstico de Perda</h4>
+                <p class="text-sm text-red-800">Os serviços de Reforma e Terraplanagem concentram R$ 1.07 milhão da evasão total. É crucial investigar se os requerentes estão executando obras à margem do sistema após o orçamento.</p>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- GLOSSÁRIO INTERATIVO -->
+    <section class="card bg-purple-50 border-purple-200 mb-12">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-violet-800">Glossário de Processos e Códigos</h2>
+            <div class="mt-4 md:mt-0 w-full md:w-1/2">
+                <input type="text" id="searchGlossary" placeholder="Pesquisar por código ou palavra-chave..." class="w-full bg-white text-indigo-900 font-semibold p-3 rounded-lg border-2 border-purple-300 focus:outline-none focus:border-violet-600 focus:ring-1 focus:ring-violet-600 placeholder-indigo-400">
+            </div>
+        </div>
+        
+        <div class="overflow-x-auto bg-white rounded-lg border border-purple-200 max-h-96 overflow-y-auto shadow-inner">
+            <table class="min-w-full text-left border-collapse relative">
+                <thead class="sticky top-0 bg-violet-200 shadow-sm z-10">
+                    <tr>
+                        <th class="p-3 text-violet-900 font-bold border-b border-violet-300 w-24">Código</th>
+                        <th class="p-3 text-violet-900 font-bold border-b border-violet-300">Tipo de Processo</th>
+                    </tr>
+                </thead>
+                <tbody id="glossaryTableBody" class="text-sm text-gray-800">
+                    <!-- Preenchido via JS -->
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3 text-right text-sm font-semibold text-violet-700">
+            Total listado: <span id="glossaryCount">0</span> processos
+        </div>
+    </section>
+
+    <!-- CARD DIDÁTICO: FALHA DE ISENÇÕES -->
+    <section class="card bg-yellow-100 border-l-8 border-yellow-500 mb-12">
+        <h2 class="text-2xl font-bold text-violet-800 mb-3 flex items-center">
+            <span class="text-3xl mr-2">🚨</span> Alerta Sistêmico: Subnotificação de Isenções
+        </h2>
+        <p class="text-yellow-900 font-medium mb-3">O painel registrou apenas <strong>R$ 1.203,09</strong> em TPPs Isentas. No entanto, análises técnicas identificaram uma falha crítica de comunicação entre o SIS-SEDUR e o sistema tributário da SEFAZ.</p>
+        <ul class="list-disc list-inside text-yellow-800 space-y-2 text-sm font-semibold ml-4">
+            <li>Processos públicos ou isentos por lei (como Autorizações Ambientais) estão tendo seu valor de face <strong>zerado (R$ 0,00)</strong> ao invés de aplicar desconto de 100%.</li>
+            <li>Isso gera "cegueira fiscal", impedindo a medição da Renúncia de Receita oficial do Município para órgãos de controle.</li>
+            <li><strong>Recomendação:</strong> Acionar imediatamente a equipe de desenvolvimento para preservar o valor original dos boletos no banco de dados.</li>
+        </ul>
+    </section>
+
+    <!-- CRÉDITOS INSTITUCIONAIS -->
+    <footer class="bg-indigo-100 p-6 rounded-lg border border-indigo-200 text-center">
+        <h3 class="text-lg font-bold text-violet-900 mb-2">REALIZAÇÃO:</h3>
+        <p class="text-indigo-900 font-semibold leading-relaxed">
+            Coordenadoria de Planejamento e Projetos (CPP)<br>
+            Diretoria de Urbanismo (DIRURB)<br>
+            Secretaria de Desenvolvimento Urbano e Meio Ambiente (SEDUR) / PMC
+        </p>
+    </footer>
+
+    <!-- LOGIC / JAVASCRIPT -->
+    <script>
+        // Configuração global do Chart.js para evitar textos brancos e usar tons escuros
+        Chart.defaults.color = '#1e293b'; // slate-800
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.font.weight = '600';
+        Chart.defaults.plugins.tooltip.backgroundColor = '#f1f5f9'; // slate-100
+        Chart.defaults.plugins.tooltip.titleColor = '#4c1d95'; // violet-900
+        Chart.defaults.plugins.tooltip.bodyColor = '#0f172a'; // slate-900
+        Chart.defaults.plugins.tooltip.borderColor = '#cbd5e1'; // slate-300
+        Chart.defaults.plugins.tooltip.borderWidth = 1;
+
+        // Base de Dados
+        const dataMaster = {
+            totals: {
+                geral: 8456081.83,
+                quitados: 6295331.08,
+                nao_quitados: 619305.51,
+                cancelados: 1738097.15,
+                isentos: 1203.09
+            },
+            lists: {
+                geral: [
+                    { cod: "105", desc: "LICENÇA DE TERRAPLANAGEM P / M³", val: 1391183.49 },
+                    { cod: "129", desc: "LIC URBANÍSTICA DE REFORMA C/AMPLIAÇÃO BOM M²", val: 1055031.13 },
+                    { cod: "86", desc: "LICENÇA URBANÍSTICA DE IMPLANTAÇÃO BOM P/M²", val: 846179.88 },
+                    { cod: "87", desc: "LICENÇA URBANÍSTICA DE IMPLANTAÇÃO LUXO P/M²", val: 830841.24 },
+                    { cod: "85", desc: "LICENÇA URBANÍSTICA DE IMPLANTAÇÃO MÉDIO P/M²", val: 553041.15 },
+                    { cod: "16186", desc: "TREC - Tipo Bom/ m²", val: 313068.76 },
+                    { cod: "93", desc: "LICENÇA URBANÍSTICA DE HABITE-SE BOM P/M²", val: 308489.34 },
+                    { cod: "6002", desc: "OUTDOOR", val: 296381.43 },
+                    { cod: "97", desc: "LICENÇA URB. IMPLANTAÇÃO URBAN. INTEGRD", val: 238778.29 },
+                    { cod: "94", desc: "LICENÇA URBANÍSTICA DE HABITE-SE LUXO P/M²", val: 209096.58 }
+                ],
+                quitados: [
+                    { cod: "105", desc: "LICENÇA DE TERRAPLANAGEM P / M³", val: 868471.34 },
+                    { cod: "86", desc: "LICENÇA URB. DE IMPLANTAÇÃO BOM P/M²", val: 771453.45 },
+                    { cod: "87", desc: "LICENÇA URB. DE IMPLANTAÇÃO LUXO P/M²", val: 584602.04 },
+                    { cod: "129", desc: "LIC URB. DE REFORMA C/AMPLIAÇÃO BOM M²", val: 502810.78 },
+                    { cod: "85", desc: "LICENÇA URB. DE IMPLANTAÇÃO MÉDIO P/M²", val: 458814.69 },
+                    { cod: "16186", desc: "TREC - Tipo Bom/ m²", val: 305806.47 },
+                    { cod: "93", desc: "LICENÇA URB. DE HABITE-SE BOM P/M²", val: 240828.76 },
+                    { cod: "97", desc: "LICENÇA URB. IMPLANTAÇÃO URBAN. INTEGRD", val: 230178.29 },
+                    { cod: "458", desc: "PEDIDO DE VISTÓRIA", val: 183079.34 },
+                    { cod: "6002", desc: "OUTDOOR", val: 182125.83 }
+                ],
+                nao_quitados: [
+                    { cod: "87", desc: "LICENÇA URB. DE IMPLANTAÇÃO LUXO P/M²", val: 231344.39 },
+                    { cod: "16080", desc: "INICIAR OBRA SEM LICENÇA - BOM", val: 139513.49 },
+                    { cod: "6002", desc: "OUTDOOR", val: 64282.68 },
+                    { cod: "16085", desc: "INICIAR OBRA SEM LICENÇA - LUXO", val: 45027.90 },
+                    { cod: "3013", desc: "AUTORIZAÇÃO P/ OBRA INFRA. LOGRADOURO", val: 18415.00 },
+                    { cod: "86", desc: "LICENÇA URB. DE IMPLANTAÇÃO BOM P/M²", val: 14768.33 },
+                    { cod: "3006", desc: "CONSULTA PRÉVIA", val: 9677.69 },
+                    { cod: "16187", desc: "TREC - Tipo Luxo/ m²", val: 8812.65 },
+                    { cod: "6003", desc: "PAINEL", val: 8682.00 },
+                    { cod: "6050", desc: "TAXA DE ABERTURA", val: 8000.70 }
+                ],
+                cancelados: [
+                    { cod: "129", desc: "LIC URB. DE REFORMA C/AMPLIAÇÃO BOM M²", val: 552220.35 },
+                    { cod: "105", desc: "LICENÇA DE TERRAPLANAGEM P / M³", val: 522402.10 },
+                    { cod: "77", desc: "LICENÇA URB. OPERAÇÃO P/M² LOTEAMENTO", val: 117292.28 },
+                    { cod: "85", desc: "LICENÇA URB. IMPLANTAÇÃO MÉDIO P/M²", val: 93316.81 },
+                    { cod: "93", desc: "LICENÇA URB. DE HABITE-SE BOM P/M²", val: 66998.40 },
+                    { cod: "86", desc: "LICENÇA URB. DE IMPLANTAÇÃO BOM P/M²", val: 59958.10 },
+                    { cod: "6014", desc: "FOLHETO, PROSPECTO E SIMILARES", val: 57316.60 },
+                    { cod: "6002", desc: "OUTDOOR", val: 49972.92 },
+                    { cod: "10032", desc: "DBC5op-M Divisão B Classe 5 Médio (LAO)", val: 34067.41 },
+                    { cod: "94", desc: "LICENÇA URB. DE HABITE-SE LUXO P/M²", val: 25422.17 }
+                ],
+                isentos: [
+                    { cod: "6050", desc: "TAXA DE ABERTURA", val: 1203.09 },
+                    { cod: "10352", desc: "AA Autorização Ambiental", val: 0.00 },
+                    { cod: "10354", desc: "INEXIG Inexigibilidade Ambiental", val: 0.00 },
+                    { cod: "10355", desc: "APR Revisão de Condicionantes", val: 0.00 },
+                    { cod: "10361", desc: "OS Outros Serviços", val: 0.00 },
+                    { cod: "10370", desc: "AC Aut. para Poda ou Corte de Árvores", val: 0.00 }
+                ]
+            }
+        };
+
+        // Dados completos para o Glossário
+        const glossarioData = [
+            {cod: 9, desc: "DESMEMBRAMENTO 02 UNIDADES"},
+            {cod: 11, desc: "DESMEMBRAMENTO DE 03 A 05 UNIDADES"},
+            {cod: 15, desc: "DESMEMBRAMENTO DE 10 UNIDADES"},
+            {cod: 17, desc: "REMEMBRAMENTO 02 UNIDADES"},
+            {cod: 19, desc: "REMEMBRAMENTO DE 03 A 05 UNIDADES"},
+            {cod: 21, desc: "REMEMBRAMENTO DE 06 A 10 UNIDADES"},
+            {cod: 34, desc: "CER INF DEC DIV URBANISTICAS"},
+            {cod: 76, desc: "LICENÇA AMBIENTAL SIMPLIFICADA"},
+            {cod: 77, desc: "LICENÇA URBANÍSTICA DE OPERAÇÃO P/M² LOTEAMENTO"},
+            {cod: 78, desc: "LICENÇA URBANÍSTICA DE OPERAÇÃO P/M² COND.URBANÍST 1"},
+            {cod: 79, desc: "LICENÇA URBANÍSTICA OPERAÇÃO P/M² URBAN.INTEGRADA 1"},
+            {cod: 84, desc: "LICENÇA URBANÍSTICA DE IMPLANTAÇÃO SIMPLES P/M²"},
+            {cod: 85, desc: "LICENÇA URBANÍSTICA DE IMPLANTAÇÃO MÉDIO P/M²"},
+            {cod: 86, desc: "LICENÇA URBANÍSTICA DE IMPLANTAÇÃO BOM P/M²"},
+            {cod: 87, desc: "LICENÇA URBANÍSTICA DE IMPLANTAÇÃO LUXO P/M²"},
+            {cod: 89, desc: "LIC DE CONST DE MURO DE DIV/GRAD H<=2M P/M LINEAR"},
+            {cod: 90, desc: "LIC DE CONST DE MURO DE DIV/GRAD H>2M P/M LINEAR"},
+            {cod: 91, desc: "LICENÇA URBANÍSTICA DE HABITE-SE SIMPLES P/M²"},
+            {cod: 92, desc: "LICENÇA URBANÍSTICA DE HABITE-SE MÉDIO P/M²"},
+            {cod: 93, desc: "LICENÇA URBANÍSTICA DE HABITE-SE BOM P/M²"},
+            {cod: 94, desc: "LICENÇA URBANÍSTICA DE HABITE-SE LUXO P/M²"},
+            {cod: 96, desc: "LICENÇA URBANÍSTICA IMPLANTAÇÃO P/M² COND.INTEGRAD"},
+            {cod: 97, desc: "LICENÇA URBANÍSTICA IMPLANTAÇÃO P/M² URBAN.INTEGRD"},
+            {cod: 99, desc: "LIC URB DE MOD DE PROJ S/ ACREC DE ÁREA MÉDIO"},
+            {cod: 100, desc: "LIC URB DE MOD DE PROJ S/ ACREC DE ÁREA BOM"},
+            {cod: 101, desc: "LIC URB DE MOD DE PROJ S/ ACREC DE ÁREA LUXO"},
+            {cod: 102, desc: "LIC. URB. P/ REFORMA S/ ACRÉC. DE ÁREA RESIDENCIAL"},
+            {cod: 103, desc: "LIC. URB. P/ REFORMA S/ ACRÉC. DE ÁREA COM/SERV."},
+            {cod: 104, desc: "LIC. URB. P/ REFORMA S/ ACRÉC. DE ÁREA IND/ESPEC."},
+            {cod: 105, desc: "LICENÇA DE TERRAPLANAGEM P/M³"},
+            {cod: 110, desc: "TCRA-TERMO COMPROMISSO RESPONSABILIDADE AMBIENTAL"},
+            {cod: 127, desc: "LIC URBANÍSTICA DE REFORMA C/AMPLIAÇÃO SIMPLES M²"},
+            {cod: 128, desc: "LIC URBANÍSTICA DE REFORMA C/AMPLIAÇÃO MÉDIO M²"},
+            {cod: 129, desc: "LIC URBANÍSTICA DE REFORMA C/AMPLIAÇÃO BOM M²"},
+            {cod: 130, desc: "LIC URBANÍSTICA DE REFORMA C/AMPLIAÇÃO LUXO M²"},
+            {cod: 131, desc: "LICENÇA DE DEMOLIÇÃO DE RUINA/PRECARIO"},
+            {cod: 133, desc: "LICENÇA DE DEMOLIÇÃO MÉDIO P / M²"},
+            {cod: 134, desc: "LICENÇA DE DEMOLIÇÃO BOM P/M²"},
+            {cod: 135, desc: "LICENÇA DE DEMOLIÇÃO LUXO P / M²"},
+            {cod: 137, desc: "LIC URB DE MODIFIC PROJ C/ ACRÉCI ÁREA MÉDIO P/M²"},
+            {cod: 138, desc: "LIC URB DE MODIFIC PROJ C/ ACRÉCI ÁREA BOM P/ M²"},
+            {cod: 139, desc: "LIC URB DE MODIFIC PROJ C/ ACRÉCI ÁREA LUXO P/ M²"},
+            {cod: 140, desc: "AUTO SEPLAN ARTIGO 16 CÓDIGO DE OBRA"},
+            {cod: 157, desc: "RENOVAÇÃO DE LICENÇA URB IMPLANT LUI CONST/AMPL"},
+            {cod: 160, desc: "RENOVAÇÃO DE LICENÇA DE TERRAPLANAGEM"},
+            {cod: 387, desc: "PROMOÇÃO DE EVENTOS - ÁREA PRIVADA P/DIA"},
+            {cod: 388, desc: "PROMOÇÃO DE EVENTO - ÁREA PÚBLICA P/DIA"},
+            {cod: 394, desc: "CIRCO/PARQUE DE DIVERSÕES - ÁREA PÚBLICA MĒS"},
+            {cod: 440, desc: "OUTROS EM ÁREA PÚBLICA P/DIA"},
+            {cod: 442, desc: "OUTROS EM ÁREA PÚBLICA P / MÊS"},
+            {cod: 453, desc: "UTILIZAÇÃO SONORA ESPEC EVENT ATIV CURTA DURAÇÃO"},
+            {cod: 454, desc: "UTILIZAÇÃO SONORA ESPEC EVENTO C/MINI TRIO P/DIA"},
+            {cod: 457, desc: "DESCAUCIONAMENTO DE LOTE UNIDADE TERRITORIAL P/UNI"},
+            {cod: 458, desc: "PEDIDO DE VISTÓRIA"},
+            {cod: 460, desc: "TERMO DE ACORDO E COMPM. P/PARC. DO SOLO EMP.NOVO"},
+            {cod: 461, desc: "TERMO DE ACORDO E COMPM. P/PARC. SOLO EMP.EX.ELAB"},
+            {cod: 462, desc: "TERMO DE ACORDO E COMPM. P/PARC. SOLO EMP.EX.ALT."},
+            {cod: 536, desc: "ATIVIDADE TEMPORÁRIA P/MÊS"},
+            {cod: 550, desc: "EQUIPIMENTO DE MATERIAL NÃO REMOVÍVEL <=6M²"},
+            {cod: 551, desc: "EQUIPAMENTO MATERIAL REMOVİVEL BOX/QUIOS >6<=10M 1"},
+            {cod: 552, desc: "EQUIPAMENTO MATERIAL REMOVÍVEL BOX/QUIOSQUE > 10M"},
+            {cod: 1760, desc: "BANCA ENTRE 1 E 5 M²"},
+            {cod: 3000, desc: "CIRCOS / PARQUE DE DIVERSÕES ESPAÇO CAMAÇARI P/DIA"},
+            {cod: 3006, desc: "CONSULTA PRÉVIA"},
+            {cod: 3009, desc: "CERTIDÃO DE EDIFICAÇÃO"},
+            {cod: 3012, desc: "OUTROS EXPEDIENTES"},
+            {cod: 3013, desc: "AUTORIZAÇÃO PARA OBRA DE INFRAESTRUTURA EM LOGRADO"},
+            {cod: 3014, desc: "TRANSFERÊNCIA DE TITULARIDADE DO ALVARÁ"},
+            {cod: 3015, desc: "TRANSFERÊNCIA OU CANCELAMENTO DE RESPONSÁVEL TÉCNI"},
+            {cod: 4050, desc: "REQUERIMENTO"},
+            {cod: 6001, desc: "LETREIRO"},
+            {cod: 6002, desc: "OUTDOOR"},
+            {cod: 6003, desc: "PAINEL"},
+            {cod: 6013, desc: "TAPUME E PROTETOR DE OBRAS"},
+            {cod: 6014, desc: "FOLHETO, PROSPECTO E SIMILARES"},
+            {cod: 6015, desc: "AUDIO VISUAL"},
+            {cod: 6050, desc: "TAXA DE ABERTURA"},
+            {cod: 10003, desc: "DAC2-M Divisão A Classe 2 Médio PP (LAS)"},
+            {cod: 10020, desc: "DBC2-M Divisão B Classe 2 Médio PP (LAS)"},
+            {cod: 10032, desc: "DBC50p-M Divisão B Classe 5 Médio PP (LAO)"},
+            {cod: 10036, desc: "DCC1-P Divisão C Classe 1 Pequeno PP (LAS)"},
+            {cod: 10037, desc: "DCC2-P Divisão C Classe 2 Pequeno PP (LAS)"},
+            {cod: 10038, desc: "DCC2-M Divisão C Classe 2 Médio PP (LAS)"},
+            {cod: 10041, desc: "DCC3op-M Divisão C Classe 3 Médio PP (LAO)"},
+            {cod: 10044, desc: "DCC4op-P Divisão C Classe 4 Pequeno PP (LAO)"},
+            {cod: 10054, desc: "DDC2-P Divisão D Classe 2 Pequeno PP (LAS)"},
+            {cod: 10055, desc: "DDC2-M Divisão D Classe 2 Médio PP (LAS)"},
+            {cod: 10065, desc: "DEC1-P Divisão E Classe 1 Pequeno PP (LAS)"},
+            {cod: 10066, desc: "DEC2-P Divisão E Classe 2 Pequeno PP (LAS)"},
+            {cod: 10067, desc: "DEC2-M Divisão E Classe 2 Médio PP (LAS)"},
+            {cod: 10083, desc: "DFC2-P Divisão F Classe 2 Pequeno PP (LAS)"},
+            {cod: 10084, desc: "DFC2-M Divisão F Classe 2 Médio PP (LAS)"},
+            {cod: 10101, desc: "DGC2-P Divisão G Classe 2 Pequeno PP (LAS)"},
+            {cod: 10102, desc: "DGC2-M Divisão G Classe 2 Médio PP (LAS)"},
+            {cod: 10172, desc: "DDC2/M Divisão D Classe 2 Médio PP (LAS)"},
+            {cod: 10257, desc: "DBC3op.M Divisão B Classe 3 Médio PP (LAO)"},
+            {cod: 10299, desc: "DEC1.P Divisão E Classe 1 Pequeno PP (LAS)"},
+            {cod: 10301, desc: "DEC2.M Divisão E Classe 2 Médio PP (LAS)"},
+            {cod: 10336, desc: "DGC2.M Divisão G Classe 2 Médio PP (LAS)"},
+            {cod: 10352, desc: "AA Autorização Ambiental"},
+            {cod: 10353, desc: "LESM Licença Específica Substância Mineral"},
+            {cod: 10354, desc: "INEXIG Inexigibilidade Ambiental"},
+            {cod: 10355, desc: "APR Atendimento/Prorrogação/Revisão de Condicionantes"},
+            {cod: 10356, desc: "2Via 2 Via de Certificado"},
+            {cod: 10357, desc: "A Autorização"},
+            {cod: 10358, desc: "CA Certidão Ambiental"},
+            {cod: 10360, desc: "RSTT Razão Social/Transferência de Titularidade"},
+            {cod: 10361, desc: "OS Outros Serviços"},
+            {cod: 10362, desc: "ASVp Autorização Supressão Vegetação pequeno porte (<50m3)"},
+            {cod: 10363, desc: "ASVm Autorização Supressão Vegetação médio porte (<150m3)"},
+            {cod: 10365, desc: "ASVsp Autorização Supressão Vegetação s/ mat. lenhoso peq (< 5ha)"},
+            {cod: 10370, desc: "AC Autorização para Poda ou Corte de Árvores"},
+            {cod: 16079, desc: "Iniciar obra ou intervenção, sem licença - tipo médio/m²"},
+            {cod: 16080, desc: "Iniciar obra ou intervenção, sem licença - tipo bom/m²"},
+            {cod: 16085, desc: "Iniciar obra ou intervenção, sem licença - tipo luxo/m³"},
+            {cod: 16185, desc: "TREC - tipo médio / m²"},
+            {cod: 16186, desc: "TREC - tipo bom/ m²"},
+            {cod: 16187, desc: "TREC - tipo luxo/m²"}
+        ];
+
+        // Formatação de Moeda
+        const formatBRL = (val) => {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+        };
+
+        // Variáveis globais para gráficos
+        let interactiveChartInstance = null;
+
+        // Função principal para atualizar seção interativa
+        function updateInteractiveSection(statusKey) {
+            const dataArr = dataMaster.lists[statusKey];
+            const totalStatus = dataMaster.totals[statusKey];
+            const tableBody = document.getElementById('interactiveTableBody');
+            
+            // Limpa tabela
+            tableBody.innerHTML = '';
+
+            // Arrays para o gráfico
+            const labels = [];
+            const values = [];
+            const bgColors = [
+                '#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', 
+                '#ec4899', '#06b6d4', '#14b8a6', '#f43f5e', '#84cc16'
+            ]; // Cores variadas, texto sobre elas não será aplicado (apenas tooltips/barras)
+
+            dataArr.forEach((item, index) => {
+                labels.push(`${item.cod}`);
+                values.push(item.val);
+
+                // Cálculo de Porcentagem
+                let pct = totalStatus > 0 ? ((item.val / totalStatus) * 100).toFixed(2) : "0.00";
+                if(statusKey === 'isentos' && totalStatus === 0) pct = "0.00";
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-gray-300 hover:bg-gray-200";
+                tr.innerHTML = `
+                    <td class="p-2 font-bold text-violet-900">${item.cod}</td>
+                    <td class="p-2 text-slate-800 font-medium">${item.desc}</td>
+                    <td class="p-2 text-right font-bold text-slate-900">${formatBRL(item.val)}</td>
+                    <td class="p-2 text-right font-bold text-indigo-700">${pct}%</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Atualiza Gráfico Interativo
+            const ctx = document.getElementById('interactiveChart').getContext('2d');
+            if(interactiveChartInstance) {
+                interactiveChartInstance.destroy();
+            }
+
+            interactiveChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Valor (R$)',
+                        data: values,
+                        backgroundColor: bgColors,
+                        borderWidth: 1,
+                        borderColor: '#1e293b'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return formatBRL(context.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + (value/1000).toFixed(0) + 'k';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Função do Glossário
+        function renderGlossary(filterText = "") {
+            const tableBody = document.getElementById('glossaryTableBody');
+            tableBody.innerHTML = '';
+            
+            const lowerFilter = filterText.toLowerCase();
+            
+            const filteredData = glossarioData.filter(item => {
+                return item.cod.toString().includes(lowerFilter) || 
+                       item.desc.toLowerCase().includes(lowerFilter);
+            });
+            
+            filteredData.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-purple-100 hover:bg-purple-100 transition-colors";
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-violet-900">${item.cod}</td>
+                    <td class="p-3 text-slate-800 font-medium">${item.desc}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+            
+            document.getElementById('glossaryCount').innerText = filteredData.length;
+        }
+
+        // Listeners
+        document.getElementById('statusSelector').addEventListener('change', (e) => {
+            updateInteractiveSection(e.target.value);
+        });
+
+        document.getElementById('searchGlossary').addEventListener('input', (e) => {
+            renderGlossary(e.target.value);
+        });
+
+        // Inicialização
+        updateInteractiveSection('quitados');
+        renderGlossary();
+
+        // ==== GRÁFICOS FIXOS DAS SEÇÕES INFERIORES ====
+
+        // 1. Quitados (Pie Chart) Top 5
+        const ctxQ = document.getElementById('chartQuitados').getContext('2d');
+        const qData = dataMaster.lists.quitados.slice(0, 5);
+        new Chart(ctxQ, {
+            type: 'doughnut',
+            data: {
+                labels: qData.map(d => d.cod),
+                datasets: [{
+                    data: qData.map(d => d.val),
+                    backgroundColor: ['#22c55e', '#16a34a', '#15803d', '#166534', '#14532d']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#064e3b', font: {weight: 'bold'} } },
+                    tooltip: { callbacks: { label: c => formatBRL(c.raw) } }
+                }
+            }
+        });
+
+        // 2. Não Quitados (Horizontal Bar) Top 5
+        const ctxNQ = document.getElementById('chartNaoQuitados').getContext('2d');
+        const nqData = dataMaster.lists.nao_quitados.slice(0, 5);
+        new Chart(ctxNQ, {
+            type: 'bar',
+            data: {
+                labels: nqData.map(d => d.cod),
+                datasets: [{
+                    label: 'Pendentes R$',
+                    data: nqData.map(d => d.val),
+                    backgroundColor: '#f97316',
+                    borderColor: '#c2410c',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: c => formatBRL(c.raw) } }
+                },
+                scales: {
+                    x: { ticks: { callback: v => 'R$ ' + (v/1000).toFixed(0) + 'k' } }
+                }
+            }
+        });
+
+        // 3. Cancelados (Bar Chart) Top 5
+        const ctxC = document.getElementById('chartCancelados').getContext('2d');
+        const cData = dataMaster.lists.cancelados.slice(0, 5);
+        new Chart(ctxC, {
+            type: 'bar',
+            data: {
+                labels: cData.map(d => d.cod),
+                datasets: [{
+                    label: 'Evasão R$',
+                    data: cData.map(d => d.val),
+                    backgroundColor: '#ef4444',
+                    borderColor: '#b91c1c',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: c => formatBRL(c.raw) } }
+                },
+                scales: {
+                    y: { ticks: { callback: v => 'R$ ' + (v/1000).toFixed(0) + 'k' } }
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
